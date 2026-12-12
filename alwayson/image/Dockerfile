@@ -3,7 +3,7 @@
 # laptop: github-mcp-server and kubernetes-mcp-server (--mcp-server=<name>=cmd:...).
 # The alwayson source comes in as the named build context "alwayson"
 # (make alwayson-image: the public repository by default).
-FROM golang:1.27-alpine AS build
+FROM docker.io/library/golang:1.27-alpine AS build
 WORKDIR /src
 COPY --from=alwayson go.mod go.sum ./
 RUN go mod download
@@ -14,7 +14,7 @@ FROM ghcr.io/github/github-mcp-server:v2.3.0 AS github
 FROM quay.io/containers/kubernetes_mcp_server:v0.1.3 AS kubernetes
 
 # busybox: the entrypoint is a shell script (kubeconfig for the actor).
-FROM busybox:1.37-musl
+FROM docker.io/library/busybox:1.37-musl
 COPY --from=build /alwayson /usr/local/bin/alwayson
 COPY --from=github /server/github-mcp-server /usr/local/bin/github-mcp-server
 COPY --from=kubernetes /app/kubernetes-mcp-server /usr/local/bin/kubernetes-mcp-server

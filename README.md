@@ -37,6 +37,38 @@ kubectl get svc -n agentgateway-system        # grab the LoadBalancer IP
 
 Point your AI app at the gateway IP on port 80: it routes to the kagent UI.
 
+### Podman on a Mac
+
+Start a Podman machine with about 4 CPUs and 16 GB of RAM available for
+Abox. Install OpenTofu (1.11+), kind, kubectl and the seed script's tools
+(jq, openssl and curl). Run these commands from the repository root.
+
+```bash
+make podman-run CLUSTER=lab3-memory
+export KUBECONFIG="$HOME/.kube/abox/kind-lab3-memory"
+kubectl --context=kind-lab3-memory -n xray get pods,svc
+```
+
+The bootstrap shows the OpenTofu plan for approval, creates the named
+cluster, and seeds its Secrets. Flux follows the course branch's published
+OCI releases. The OpenTofu kind provider detects the runtime automatically
+and prefers Docker and nerdctl (including Finch) ahead of Podman. Use a PATH
+where Podman is the available runtime. This setup uses cluster DNS for
+agent-to-X-Ray calls and port-forwarding for host access. The Docker egress
+repair and host LoadBalancer helper are specific to the Docker quickstart.
+
+After provisioning the X-Ray tenant, set the tenant URL in
+`alwayson/standalone/deployment.yaml` and supply its agent token in the
+`alwayson-xray` Secret. Then deploy:
+
+```bash
+make podman-alwayson CLUSTER=lab3-memory
+```
+
+The target builds with Podman, imports the image archive into the named kind
+nodes, and rolls out the standalone Deployment. Set `ALWAYSON_SRC` to use
+a local source checkout. The default fetches the public alwayson repository.
+
 ### Reaching the services
 
 The kagent UI and x-ray are behind the gateway. The others are reached with `kubectl port-forward`:

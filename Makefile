@@ -10,6 +10,8 @@ help:
 	@echo "  fix-egress - Repair nested-Docker egress (Codespaces) and verify nodes"
 	@echo "  alwayson-image - Build the alwayson image and load it into kind"
 	@echo "  alwayson       - Run alwayson as a Deployment (alwayson/standalone)"
+	@echo "  podman-run     - Bootstrap the named kind cluster with Podman and Flux"
+	@echo "  podman-alwayson - Build, load and deploy alwayson to that Podman cluster"
 	@echo "  alwayson-actor - Run alwayson as an Agent Substrate actor (alwayson/substrate)"
 
 run:
@@ -34,6 +36,12 @@ fix-egress:
 # checkout (ALWAYSON_SRC=../alwayson) or a git ref (repo.git\#branch).
 CLUSTER      ?= abox
 ALWAYSON_SRC ?= https://github.com/triageagent-dev/alwayson.git
+
+podman-run:
+	@bash scripts/podman.sh bootstrap "$(CLUSTER)"
+
+podman-alwayson:
+	@bash scripts/podman.sh deploy "$(CLUSTER)" "$(ALWAYSON_SRC)"
 
 alwayson-image:
 	@docker build --build-context alwayson=$(ALWAYSON_SRC) -t alwayson-incluster:dev alwayson/image
@@ -67,4 +75,4 @@ push:
 	@git push origin main $(NEW_TAG)
 	@echo "Tagged and pushed $(NEW_TAG)"
 
-.PHONY: alwayson-image alwayson alwayson-actor
+.PHONY: alwayson-image alwayson alwayson-actor podman-run podman-alwayson
