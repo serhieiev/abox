@@ -1,6 +1,6 @@
 # Secrets (make seed; placeholders until the variables are set):
 #   alwayson-gemini  key GEMINI_API_KEY                -> Gemini Developer API key
-#   alwayson-xray    key MCP_XRAY_TOKEN                -> x-ray agent token for tenant "alwayson"
+#   alwayson-xray    key MCP_XRAY_TOKEN                -> x-ray agent token for tenant "lab3-memory"
 #   alwayson-github  key GITHUB_PERSONAL_ACCESS_TOKEN  -> GitHub token for github-mcp-server
 apiVersion: apps/v1
 kind: Deployment
@@ -33,11 +33,13 @@ spec:
           imagePullPolicy: IfNotPresent
           args:
             - --log-format=json
+            - --log-level=debug
             - --gemini
             - --gemini-auth=apikey
             - --workspace=abox
             - --mcp-listen=:8090
-            - --mcp-server=xray=http://xray.xray.svc.cluster.local/mcp/t/alwayson
+            - --mcp-server=xray=http://xray.xray.svc.cluster.local/mcp/t/lab3-memory
+            - --xray-memory-map=mem.lab3-memory
             - --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
             - --mcp-server=gh=cmd:github-mcp-server stdio --read-only
             - --xray-map=trial-triage-services

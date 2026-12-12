@@ -15,6 +15,7 @@ FROM quay.io/containers/kubernetes_mcp_server:v0.1.3 AS kubernetes
 
 # busybox: the entrypoint is a shell script (kubeconfig for the actor).
 FROM docker.io/library/busybox:1.37-musl
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /alwayson /usr/local/bin/alwayson
 COPY --from=github /server/github-mcp-server /usr/local/bin/github-mcp-server
 COPY --from=kubernetes /app/kubernetes-mcp-server /usr/local/bin/kubernetes-mcp-server
