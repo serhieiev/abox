@@ -333,6 +333,11 @@ TOML
   log "made matrix-config"
 fi
 
+if [ "${ALWAYSON_SKIP_ANTHROPIC:-0}" = 1 ]; then
+  log "done (Anthropic federation disabled)"
+  exit 0
+fi
+
 # Claude without an API key (Anthropic Workload Identity Federation). The signing
 # key and the ids stay on this machine, outside the repository:
 #   $IDENTITY/key.pem   P-256, made here; register its public half at Anthropic

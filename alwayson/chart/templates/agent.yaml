@@ -32,12 +32,19 @@ data:
       - --matrix-server-name={{ .Values.durable.matrix.serverName }}
       - --mcp-server=xray={{ .Values.task.xrayURL }}
       - --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
+      {{- if .Values.githubEnabled }}
       - --mcp-server=gh=cmd:github-mcp-server stdio --read-only
+      {{- end }}
       - --mcp-allow-tools=k8s={{ .Values.durable.allowTools.k8s }}
       - --mcp-allow-tools=xray={{ .Values.durable.allowTools.xray }}
       env:
       - {name: MCP_XRAY_TOKEN, value: replaced-by-egress}
+      {{- if .Values.githubEnabled }}
       - {name: GITHUB_PERSONAL_ACCESS_TOKEN, value: replaced-by-egress}
+      {{- end }}
+      {{- if hasPrefix "gemini-" .Values.durable.model }}
+      - {name: GEMINI_API_KEY, value: replaced-by-egress}
+      {{- end }}
       - {name: TEMPORAL_API_KEY, value: replaced-by-egress}
       - {name: MATRIX_TOKEN, value: replaced-by-egress}
       - {name: OTLP_TOKEN, value: replaced-by-egress}

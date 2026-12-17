@@ -93,7 +93,7 @@ subjects:
   - kind: ServiceAccount
     name: alwayson-actor
     namespace: alwayson
-{{- if .Values.durable.enabled }}
+{{- if and .Values.durable.enabled (hasPrefix "claude-" .Values.durable.model) }}
 ---
 # The leader renews the model token the spots' egress gateway adds: that one
 # Secret, and only changing it.
