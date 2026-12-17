@@ -1,0 +1,35 @@
+# Lab 4 only. Scheduling metadata and opaque references, no reports or credentials.
+# Create once. The agent owns the contents of data.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  namespace: alwayson
+  name: alwayson-max-work
+  labels:
+    app.kubernetes.io/name: alwayson
+    app.kubernetes.io/component: max-work
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: alwayson
+  name: alwayson-max-work
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["alwayson-max-work"]
+    verbs: ["get", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  namespace: alwayson
+  name: alwayson-max-work
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: alwayson-max-work
+subjects:
+  - kind: ServiceAccount
+    namespace: alwayson
+    name: alwayson-actor

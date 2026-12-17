@@ -1,0 +1,11 @@
+# Lab 4 Helm values. Both digest pins refer to the local kind registry.
+# task.image is the baseline guest image. The operator upgrades and binds MAX.
+githubRepo: serhieiev/abox
+chatModel: gemini-3.5-flash-lite
+pod:
+  reflectionModel: gemini-3.1-flash-lite
+  image: "10.96.33.116:5000/lab4/alwayson@sha256:9b40eceeabbf8c9885bda051b154db4dc2bdadf92ccc363ae43410dd34e00e34"
+task:
+  image: "10.96.33.116:5000/lab4/alwayson@sha256:a7ba5ad3ac909bae7677529f684fd8738e4591d523dfd785d75fa84d8b58d06a"
+  reflectionModel: gemini-3.1-flash-lite
+  preserveMAX: true

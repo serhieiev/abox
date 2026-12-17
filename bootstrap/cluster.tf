@@ -2,8 +2,9 @@
 # Construct KinD cluster
 # ==========================================
 resource "kind_cluster" "this" {
-  name           = var.cluster_name
-  wait_for_ready = true
+  name            = var.cluster_name
+  kubeconfig_path = var.kubeconfig_path
+  wait_for_ready  = true
   # kagent 1.0 runs on Agent Substrate, which needs the PodCertificateRequest
   # and ClusterTrustBundle APIs, GA from Kubernetes 1.37.
   node_image = var.kind_node_image

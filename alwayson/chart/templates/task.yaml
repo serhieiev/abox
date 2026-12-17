@@ -1,6 +1,13 @@
 {{- if .Values.task.enabled }}
-# An AX Task is not a Kubernetes object: this Job creates it in ax-server, and
-# replaces it on every upgrade.
+{{- if and .Values.task.reflectionModel (not (regexMatch "^[a-zA-Z0-9._-]+$" .Values.task.reflectionModel)) }}
+{{- fail "task.reflectionModel must be a model name" }}
+{{- end }}
+{{- $guest := default (printf "%s@%s" .Values.image.repository .Values.image.digest) .Values.task.image }}
+{{- if and .Values.task.image (not (regexMatch "^[a-z0-9][a-z0-9./:_-]*@sha256:[a-f0-9]{64}$" $guest)) }}
+{{- fail "task.image must be a digest-pinned image reference (repository@sha256:...)" }}
+{{- end }}
+# This Job creates the Task through ax-server. With preserveMAX enabled,
+# the operator manages replacements and refreshes the actor binding.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -36,6 +43,19 @@ spec:
             - |
               set -eu
               umask 077
+              {{- if .Values.task.preserveMAX }}
+              # Only the Lab 4 operator can bind new MAX Task and actor UIDs.
+              if current=$(ax get task {{ .Values.task.name }} 2>/dev/null); then
+                case "$current" in
+                  *--max-identity-configmap=alwayson-max-identity*)
+                    echo "Keeping the operator-managed MAX Task"
+                    exit 0 ;;
+                esac
+                echo "Review the existing non-MAX Task before changing it" >&2
+                exit 1
+              fi
+              unset current
+              {{- end }}
               token=$(cat /kube/token)
               ca=$(base64 < /kube/ca.crt | tr -d '\n')
               cat > /tmp/task.yaml <<Y
@@ -68,7 +88,7 @@ spec:
               metadata: {name: {{ .Values.task.name }}, atespace: default}
               spec:
                 profile:
-                  image: "{{ .Values.image.repository }}@{{ .Values.image.digest }}"
+                  image: {{ $guest | quote }}
                   resources: {limits: {cpu: "500m", memory: "768Mi"}}
                 gateway: {name: {{ .Values.task.name }}}
                 commands:
@@ -76,11 +96,21 @@ spec:
                 - --log-format=json
                 - --gemini
                 - --gemini-auth=apikey
+                {{- if .Values.chatModel }}
+                - --chat-model={{ .Values.chatModel }}
+                {{- end }}
+                {{- if .Values.task.reflectionModel }}
+                - --reflection-model={{ .Values.task.reflectionModel }}
+                {{- end }}
                 - --workspace={{ .Values.workspace }}
                 - --mcp-listen=:8090
                 - --mcp-server=xray={{ .Values.task.xrayURL }}
                 - --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
-                - --mcp-server=gh=cmd:github-mcp-server stdio --read-only
+                - --mcp-server=gh=cmd:github-mcp-server stdio --read-only{{ if .Values.githubRepo }} --tools get_file_contents{{ end }}
+                {{- if .Values.githubRepo }}
+                - --mcp-allow-tools=gh=get_file_contents
+                - --mcp-github-repo={{ .Values.githubRepo }}
+                {{- end }}
                 - --xray-map={{ .Values.xrayMap }}
                 env:
                 - {name: GEMINI_API_KEY, value: replaced-by-egress}
@@ -90,8 +120,10 @@ spec:
                 - {name: KUBE_CA_DATA, value: "$ca"}
                 - {name: SSL_CERT_FILE, value: /run/ate/egress-trust-bundle/trust-bundle.pem}
               Y
+              {{- if not .Values.task.preserveMAX }}
               ax delete task {{ .Values.task.name }} >/dev/null 2>&1 || true
               # a deleted task takes a moment to go away
+              {{- end }}
               for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
                 ax apply -f /tmp/task.yaml && break
                 sleep 10
