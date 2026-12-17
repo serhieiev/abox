@@ -4,6 +4,12 @@ variable "cluster_name" {
   default     = "abox"
 }
 
+variable "kubeconfig_path" {
+  description = "Optional path for the kind cluster's kubeconfig"
+  type        = string
+  default     = null
+}
+
 variable "oci_registry" {
   description = "OCI registry base URL"
   type        = string
