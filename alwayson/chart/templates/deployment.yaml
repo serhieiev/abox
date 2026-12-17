@@ -1,3 +1,9 @@
+{{- $claude := hasPrefix "claude-" .Values.durable.model }}
+{{- range $model := list .Values.chatModel .Values.reflectionModel .Values.durable.model }}
+{{- if and $model (not (regexMatch "^[a-zA-Z0-9._-]+$" $model)) }}
+{{- fail "Expected a model name" }}
+{{- end }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -35,12 +41,20 @@ spec:
             - --mcp-listen=:8090
             - --mcp-server=xray={{ .Values.pod.xrayURL }}
             - --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
+            {{- if .Values.githubEnabled }}
             - --mcp-server=gh=cmd:github-mcp-server stdio --read-only
+            {{- end }}
             - --xray-map={{ .Values.xrayMap }}
             - --xray-memory-map={{ .Values.xrayMemoryMap }}
             # The agent itself: decision, reflection, chat and voice on Gemini.
             - --gemini
             - --gemini-auth=apikey
+            {{- with .Values.chatModel }}
+            - --chat-model={{ . }}
+            {{- end }}
+            {{- with .Values.reflectionModel }}
+            - --reflection-model={{ . }}
+            {{- end }}
             - --reflection-prompt-seed=/prompts/reflection-system-prompt.md
             - --chat-prompt-seed=/prompts/chat-system-prompt.md
             # The agent's own reflection may close an issue it sees gone.
@@ -54,6 +68,7 @@ spec:
             - --otlp-endpoint={{ .Values.durable.traces.endpoint }}
             - --otlp-token-file=/ego/OTLP_TOKEN
             - --agent-model={{ .Values.durable.model }}
+            {{- if $claude }}
             - --anthropic-identity-key=/identity/key.pem
             - --anthropic-issuer={{ .Values.durable.anthropicIssuer }}
             - --anthropic-federation-rule=$(ANTHROPIC_RULE)
@@ -61,6 +76,7 @@ spec:
             - --anthropic-service-account=$(ANTHROPIC_ACCOUNT)
             - --anthropic-workspace=$(ANTHROPIC_WORKSPACE)
             - --anthropic-egress-secret=ax-system/alwayson-anthropic
+            {{- end }}
             # The loops on Temporal; each pass is a sub-agent on ATE.
             - --spot-reflection-interval={{ .Values.durable.reflectionInterval }}
             - --reasoning-interval={{ .Values.durable.reasoningInterval }}
@@ -79,12 +95,16 @@ spec:
             - {name: AX_SERVER, value: "{{ .Values.task.axServer }}"}
             {{- end }}
           envFrom:
+            {{- if $claude }}
             - configMapRef:
                 name: alwayson-anthropic
+            {{- end }}
             - secretRef:
                 name: alwayson-xray
+            {{- if .Values.githubEnabled }}
             - secretRef:
                 name: alwayson-github
+            {{- end }}
           ports:
             - name: http
               containerPort: 8090
@@ -121,7 +141,9 @@ spec:
             - {name: kube, mountPath: /kube, readOnly: true}
             {{- if .Values.durable.enabled }}
             - {name: ego, mountPath: /ego, readOnly: true}
+            {{- if $claude }}
             - {name: identity, mountPath: /identity, readOnly: true}
+            {{- end }}
             {{- end }}
             {{- if .Values.durable.matrix.url }}
             - {name: matrix, mountPath: /matrix, readOnly: true}
@@ -150,10 +172,12 @@ spec:
           secret:
             secretName: alwayson-ego
             defaultMode: 0440
+        {{- if $claude }}
         - name: identity
           secret:
             secretName: alwayson-identity
             defaultMode: 0440
+        {{- end }}
         {{- end }}
         {{- if .Values.durable.matrix.url }}
         - name: matrix

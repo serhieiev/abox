@@ -1,0 +1,26 @@
+# Applied by the releases Kustomization to the pinned 1.9.1 OCI bundle.
+- target:
+    kind: StatefulSet
+    name: continuwuity
+    namespace: matrix
+  patch: |
+    - op: test
+      path: /spec/template/spec/containers/0/image
+      value: ghcr.io/continuwuity/continuwuity:v26.9.1@sha256:469f6a432d25f4649700437161bc2b7da7a9a3e14b358936c95312f5cd056e19
+    - op: replace
+      path: /spec/template/spec/containers/0/image
+      value: ghcr.io/continuwuity/continuwuity:v26.9.1@sha256:206162b4149c5fff4829ff02cbbf0ca63db1f820c5c59c00d8a89f9e9ed5c40f
+- target:
+    kind: HelmRelease
+    name: alwayson
+    namespace: alwayson
+  patch: |
+    - op: test
+      path: /spec/chart/spec/version
+      value: "0.13.2"
+    - op: replace
+      path: /spec/chart/spec/sourceRef/name
+      value: lab5-charts
+    - op: replace
+      path: /spec/chart/spec/version
+      value: "0.13.2-lab5.1"

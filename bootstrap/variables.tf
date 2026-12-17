@@ -4,6 +4,18 @@ variable "cluster_name" {
   default     = "abox"
 }
 
+variable "kubeconfig_path" {
+  description = "Optional path for the kind cluster's kubeconfig"
+  type        = string
+  default     = null
+}
+
+variable "lab5_arm64" {
+  description = "Use the Lab 5 native Matrix image and the locally packaged Alwayson chart"
+  type        = bool
+  default     = false
+}
+
 variable "oci_registry" {
   description = "OCI registry base URL"
   type        = string
@@ -56,4 +68,14 @@ variable "releases_filter" {
   # clean semver tag is fine. On main this was pinned to "^0\\.6\\.5$" because
   # the shared "releases" repository also holds tags cut from other branches.
   default = "^\\d+\\.\\d+\\.\\d+$"
+}
+
+variable "lab5_status_digest" {
+  description = "Optional Alwayson MAX image, staged in the Lab 5 registry after bootstrap"
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.lab5_status_digest == "" || can(regex("^sha256:[0-9a-f]{64}$", var.lab5_status_digest))
+    error_message = "Use an empty string or a verified SHA-256 manifest digest."
+  }
 }

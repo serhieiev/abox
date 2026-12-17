@@ -1,0 +1,6 @@
+# The local image repository and digest are filled in during packaging.
+chatModel: gemini-3.5-flash-lite
+reflectionModel: gemini-3.1-flash-lite
+githubEnabled: false
+durable:
+  model: gemini-3.1-flash-lite

@@ -38,6 +38,7 @@ spec:
               umask 077
               token=$(cat /kube/token)
               ca=$(base64 < /kube/ca.crt | tr -d '\n')
+              {{- if .Values.task.standing }}
               cat > /tmp/task.yaml <<Y
               apiVersion: ax.io/v1alpha1
               kind: Gateway
@@ -57,11 +58,13 @@ spec:
                     effects:
                       replaceHeaders:
                       - {header: x-goog-api-key, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-gemini/GEMINI_API_KEY"}
+              {{- if .Values.githubEnabled }}
                 - https:
                     hostnames: [api.github.com, raw.githubusercontent.com]
                     effects:
                       replaceHeaders:
                       - {header: Authorization, prefix: "Bearer ", credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-github/GITHUB_PERSONAL_ACCESS_TOKEN"}
+              {{- end }}
               ---
               apiVersion: ax.io/v1alpha1
               kind: Task
@@ -80,17 +83,22 @@ spec:
                 - --mcp-listen=:8090
                 - --mcp-server=xray={{ .Values.task.xrayURL }}
                 - --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
+                {{- if .Values.githubEnabled }}
                 - --mcp-server=gh=cmd:github-mcp-server stdio --read-only
+                {{- end }}
                 - --xray-map={{ .Values.xrayMap }}
                 - --xray-memory-map={{ .Values.xrayMemoryMap }}
                 env:
                 - {name: GEMINI_API_KEY, value: replaced-by-egress}
                 - {name: MCP_XRAY_TOKEN, value: replaced-by-egress}
+                {{- if .Values.githubEnabled }}
                 - {name: GITHUB_PERSONAL_ACCESS_TOKEN, value: replaced-by-egress}
+                {{- end }}
                 - {name: KUBE_TOKEN, value: "$token"}
                 - {name: KUBE_CA_DATA, value: "$ca"}
                 - {name: SSL_CERT_FILE, value: /run/ate/egress-trust-bundle/trust-bundle.pem}
               Y
+              {{- end }}
               {{- if .Values.durable.enabled }}
               # The sub-agents' egress: the same keys, and Temporal's.
               cat > /tmp/agent-gateway.yaml <<Y
@@ -111,17 +119,27 @@ spec:
                       # Spots talk in the leader's rooms; this token can only act as a spot.
                       - {header: x-matrix-token, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-matrix-spots/MATRIX_TOKEN"}
                       - {header: x-ego-token, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-ego/OTLP_TOKEN"}
+              {{- if hasPrefix "gemini-" .Values.durable.model }}
+                - https:
+                    hostnames: [generativelanguage.googleapis.com]
+                    effects:
+                      replaceHeaders:
+                      - {header: x-goog-api-key, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-gemini/GEMINI_API_KEY"}
+              {{- else }}
                 - https:
                     hostnames: [api.anthropic.com]
                     effects:
                       replaceHeaders:
                       # The leader's short-lived federation token; no key exists.
                       - {header: Authorization, prefix: "Bearer ", credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-anthropic/ACCESS_TOKEN"}
+              {{- end }}
+              {{- if .Values.githubEnabled }}
                 - https:
                     hostnames: [api.github.com, raw.githubusercontent.com]
                     effects:
                       replaceHeaders:
                       - {header: Authorization, prefix: "Bearer ", credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-github/GITHUB_PERSONAL_ACCESS_TOKEN"}
+              {{- end }}
               Y
               ax apply -f /tmp/agent-gateway.yaml || { ax delete gateway alwayson-agent; sleep 10; ax apply -f /tmp/agent-gateway.yaml; }
               {{- end }}

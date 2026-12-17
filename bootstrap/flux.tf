@@ -61,6 +61,19 @@ resource "kubectl_manifest" "rsip" {
 # ==========================================
 # Bootstrap Flux ResourceSet
 # ==========================================
+locals {
+  lab5_status_patch = var.lab5_status_digest == "" ? [] : [{
+    target = { kind = "HelmRelease", namespace = "alwayson", name = "alwayson" }
+    # Merge only the digest, preserving the chart's other overrides.
+    patch = yamlencode({
+      apiVersion = "helm.toolkit.fluxcd.io/v2"
+      kind       = "HelmRelease"
+      metadata   = { name = "alwayson", namespace = "alwayson" }
+      spec       = { values = { image = { digest = var.lab5_status_digest } } }
+    })
+  }]
+}
+
 resource "kubectl_manifest" "rset" {
   depends_on = [kubectl_manifest.rsip]
 
@@ -111,6 +124,7 @@ resource "kubectl_manifest" "rset" {
             kind: OCIRepository
             name: releases
           path: ./
+          patches: ${var.lab5_arm64 ? jsonencode(concat(yamldecode(file("${path.module}/../lab5/patches.yaml")), local.lab5_status_patch)) : "[]"}
           prune: true
           wait: true
           retryInterval: 30s
